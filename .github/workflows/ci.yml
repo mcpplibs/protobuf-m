@@ -99,3 +99,20 @@ jobs:
 
       - name: Tests under node, release profile
         run: mcpp test --target wasm32-emscripten --profile release
+
+  # The one check a branch protection rule names: the legs above differ per run.
+  done:
+    name: CI
+    needs: [mcpp, web]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every selected job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          case " $RESULTS " in
+            *" failure "*|*" cancelled "*) exit 1 ;;
+          esac

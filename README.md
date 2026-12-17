@@ -27,7 +27,7 @@ With `codegen`, the `protogen` build rule generates one importable C++ module pe
 ## Getting started
 
 ```sh
-mcpp new people --template mcpplibs.mwrap.protobuf@35.1
+mcpp new people --template mcpplibs.mwrap.protobuf@35.1.1
 cd people
 mcpp run
 ```
@@ -36,16 +36,17 @@ The default template demonstrates runtime reflection without compiling a schema.
 
 ## Generate C++ from a schema
 
-These examples use this branch and a companion index providing `protoc-gen-cppm`
-on Linux, macOS or Windows. The published `mwrap-35.1` release still generates headers.
+The `codegen` feature uses the released `mcpplibs.mwrap.protobuf` 35.1.1 and a
+`compat.protobuf` index entry providing `protoc` and `protoc-gen-cppm` on
+Linux, macOS or Windows.
 
-Create a separate project with `mcpp new contacts --vcs none` next to the `protobuf-m` checkout. Copy the
+Create a separate project with `mcpp new contacts --vcs none`. Copy the
 [address book schema](examples/codegen/proto/addressbook.proto) to
 `proto/addressbook.proto`. Both modes use the same dependency in `mcpp.toml`.
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.protobuf = { path = "../protobuf-m", features = ["codegen"] }
+mcpplibs.mwrap.protobuf = { version = "35.1.1", features = ["codegen"] }
 ```
 
 ### Modules by default
@@ -63,7 +64,7 @@ int main() {
 ```cpp
 // src/main.cpp
 import std;
-import addressbook;
+import addressbook.pb;
 import mcpplibs.mwrap.protobuf;
 
 int main() {

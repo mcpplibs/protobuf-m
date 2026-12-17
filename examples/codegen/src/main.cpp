@@ -1,5 +1,5 @@
 import std;
-import addressbook;
+import addressbook.pb;
 import mcpplibs.mwrap.protobuf;
 
 namespace gpb = google::protobuf;

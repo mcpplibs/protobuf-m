@@ -1,3 +1,3 @@
 [template]
 description  = "Generate named C++ modules from proto/*.proto with protogen"
-post_message = "Run `mcpp run`. Import addressbook to use the generated messages. For headers, set .modules = false in generate_all and include addressbook.pb.h before imports."
+post_message = "Run `mcpp run`. Import addressbook.pb to use the generated messages. For headers, set .modules = false in generate_all and include addressbook.pb.h before imports."

@@ -2,9 +2,9 @@
 # layer of code generation. Named C++ modules by default,
 # with optional protoc plugins.
 #
-#   # mcpp.toml — or simply mcpplibs.mwrap.protobuf = { version = "35.1", features = ["codegen"] }
+#   # mcpp.toml — or simply mcpplibs.mwrap.protobuf = { version = "35.1.1", features = ["codegen"] }
 #   [build-dependencies]
-#   mcpplibs.protogen = { version = "35.1", host-module = true }
+#   mcpplibs.protogen = { version = "35.1.1" }
 #
 #   // build.mcpp
 #   import mcpp;
@@ -22,9 +22,9 @@
 [package]
 namespace   = "mcpplibs"
 name        = "protogen"
-version     = "35.1"
+version     = "35.1.1"
 standard    = "c++23"
-description = "protoc as an importable mcpp build rule (host-module): named C++ modules, C++ headers, any protoc plugin"
+description = "protoc as an importable mcpp build rule: named C++ modules (`.pb`), C++ headers, any protoc plugin"
 license     = "Apache-2.0"
 authors     = ["mcpp-community"]
 repo        = "https://github.com/mcpplibs/protobuf-m"
