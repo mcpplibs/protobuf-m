@@ -50,18 +50,19 @@ int main() { return protogen::generate_all() ? 0 : 1; }
 ```
 
 ```cpp
-// src/main.cpp：先 include（prelude，再生成的头文件），后 import
-#include <mwrap/protobuf/prelude.hpp>
-#include "addressbook.pb.h"
+// src/main.cpp
 import std;
+import addressbook;
 import mcpplibs.mwrap.protobuf;
 ```
+
+头文件方式需要在 `build.mcpp` 中显式指定 `protogen::generate_all({.modules = false})`。将业务代码中的 `import addressbook;` 换成 `#include "addressbook.pb.h"`，并将它放在所有 `import` 之前。
 
 ## Features
 
 | Feature | 用途 |
 |---|---|
-| `codegen` | 为构建机构建的同版本 protoc，以及 `protogen` 规则（Windows 不可用：那里不构建 protoc） |
+| `codegen` | 构建机使用的 protoc、protoc-gen-cppm 和 `protogen` 规则（Windows 不可用：那里不构建 protoc） |
 | `gzip` | 基于 compat.zlib 的 `GzipInputStream` / `GzipOutputStream`，`import mcpplibs.mwrap.protobuf.io.gzip;` |
 | `upb` | 同一发布中的 protobuf C 运行时，供 gRPC 链接（两者同用时只有一份 protobuf） |
 
@@ -70,7 +71,7 @@ import mcpplibs.mwrap.protobuf;
 protobuf 的 API 使用 Abseil 类型（`absl::Status`、`absl::string_view`，即
 `std::string_view`）；本包不导出任何 `absl` 名字。需要书写这些名字时，import
 `mcpplibs.mwrap.abseil` 或 include Abseil 头文件。GCC 要求翻译单元的所有 `#include` 位于
-第一个 `import` 之前；包含生成头文件的翻译单元先 include `<mwrap/protobuf/prelude.hpp>`。
+第一个 `import` 之前。
 版本宏是 `mcpplibs::mwrap::protobuf::macros` 中的常量；`GOOGLE_PROTOBUF_VERIFY_VERSION`
 等其余宏由 `<mwrap/protobuf/macros.hpp>` 提供。
 

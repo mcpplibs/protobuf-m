@@ -51,18 +51,19 @@ int main() { return protogen::generate_all() ? 0 : 1; }
 ```
 
 ```cpp
-// src/main.cpp: includes first (the prelude, then generated headers), imports after
-#include <mwrap/protobuf/prelude.hpp>
-#include "addressbook.pb.h"
+// src/main.cpp
 import std;
+import addressbook;
 import mcpplibs.mwrap.protobuf;
 ```
+
+For headers, call `protogen::generate_all({.modules = false})` in `build.mcpp`. Replace `import addressbook;` with `#include "addressbook.pb.h"` before the first import.
 
 ## Features
 
 | Feature | Purpose |
 |---|---|
-| `codegen` | protoc for the build machine, from the same release, and the `protogen` rule (not on Windows: protoc is not built there) |
+| `codegen` | protoc, protoc-gen-cppm and the `protogen` rule (not on Windows: protoc is not built there) |
 | `gzip` | `GzipInputStream` / `GzipOutputStream` over compat.zlib, `import mcpplibs.mwrap.protobuf.io.gzip;` |
 | `upb` | protobuf's C runtime from the same release, as gRPC links it (one protobuf in a program with both) |
 
@@ -71,8 +72,7 @@ import mcpplibs.mwrap.protobuf;
 protobuf's API takes and returns Abseil types (`absl::Status`, `absl::string_view`, which
 is `std::string_view`); this package exports no `absl` name. To name them, import
 `mcpplibs.mwrap.abseil` or include the Abseil header. With GCC every `#include` of a
-translation unit comes before its first `import`; one that includes generated headers
-includes `<mwrap/protobuf/prelude.hpp>` first. The version macros are constants in
+translation unit comes before its first `import`. The version macros are constants in
 `mcpplibs::mwrap::protobuf::macros`; `GOOGLE_PROTOBUF_VERIFY_VERSION` and the other
 macros come from `<mwrap/protobuf/macros.hpp>`.
 

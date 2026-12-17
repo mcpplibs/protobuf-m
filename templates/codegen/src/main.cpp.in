@@ -1,15 +1,8 @@
-// Generated code with the module: addressbook.pb.h is produced from
-// proto/addressbook.proto by protoc during the build. A translation unit that
-// includes generated headers includes the prelude first (every header the
-// modules include), then the generated ones, then imports (GCC needs every
-// #include before the first import).
-#include <mwrap/protobuf/prelude.hpp>
-#include "addressbook.pb.h"
-
 import std;
+import addressbook;
 import mcpplibs.mwrap.protobuf;
 
-namespace gpb = google::protobuf;  // (generated code declares its own `pb`)
+namespace gpb = google::protobuf;
 
 int main() {
     tutorial::AddressBook book;

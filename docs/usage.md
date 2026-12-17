@@ -30,7 +30,7 @@ which apply to public types and are found by argument-dependent lookup. The cons
 mcpplibs.mwrap.protobuf = { version = "35.1", features = ["codegen"] }
 ```
 
-`codegen` builds protoc for the build machine from the protobuf release the program links
+`codegen` builds protoc and protoc-gen-cppm for the build machine from the protobuf release the program links
 (so the generator and the runtime cannot differ) and hands the project the `protogen`
 rule. `build.mcpp`:
 
@@ -40,12 +40,43 @@ import protogen;
 int main() { return protogen::generate_all() ? 0 : 1; }
 ```
 
-Every `.proto` under `proto/` becomes one build-graph edge; `proto/a/b.proto` generates
-`a/b.pb.{h,cc}`, the `.pb.cc` enter the build and the header directory becomes an include
-directory. Options (the same names as grpc-m's `grpcgen`, whose generic layer this is):
+By default, `proto/game/player.proto` generates `game/player.pb.cppm` alongside
+the C++ header and implementation. Use `import game.player;` to access its
+messages. The protocol package determines the C++ namespace. Import the
+corresponding module for each file whose types you name directly.
+
+The module name follows the relative path, with hyphens mapped to underscores.
+Use valid C++ identifiers. Each interface has its own build action, and the rule
+rejects duplicate module names within a plan.
+
+### Header mode
+
+Keep the same `codegen` dependency and opt out of module generation in `build.mcpp`.
+
+```cpp
+import mcpp;
+import protogen;
+
+int main() {
+    return protogen::generate_all({.modules = false}) ? 0 : 1;
+}
+```
+
+Include the generated header before any imports. For `proto/addressbook.proto`
+the consumer can use the following declarations.
+
+```cpp
+#include "addressbook.pb.h"
+import std;
+import mcpplibs.mwrap.protobuf;
+```
+
+### Options
 
 | Option | Effect |
 |---|---|
+| `.modules` | Generate named module interfaces by default. Set to `false` for headers. |
+| `.module_prefix` | Optional prefix, e.g. `"app"` yields `app.game.player`. |
 | `.proto_dir` | the directory scanned (default `proto`) |
 | `.extra_dirs` | further trees to generate from, each also an `-I` root |
 | `.imports` | `-I` roots searched only (their code comes from elsewhere) |
@@ -58,40 +89,6 @@ directory. Options (the same names as grpc-m's `grpcgen`, whose generic layer th
 before `submit()`. A gRPC project uses grpc-m's `grpcgen` instead, which adds the gRPC
 plugin. On Windows compat.protobuf 35.1 does not build protoc, so `codegen` fails there with
 a message; generate on Linux or macOS.
-
-A translation unit that includes generated headers and imports the module includes
-`<mwrap/protobuf/prelude.hpp>` first — every header the modules include — then the
-generated headers, then imports. With GCC every `#include` must come before the first
-`import`, and a translation unit that includes fewer headers than the modules did can read
-a declaration of the module as conflicting with its own. Clang accepts both orders.
-Generated code declares a top-level namespace `pb` (`pb::CppFeatures`); the module does not
-export it, so a module-only translation unit may use `namespace pb = google::protobuf;`.
-
-### Importing generated messages
-
-The optional `cppm` feature requires a `compat.protobuf` package that provides
-both `protoc` and `protoc-gen-cppm` on the build machine. The plugin is a
-separate tool. With that package installed, select `features = ["cppm"]`
-and request module interfaces in `build.mcpp`.
-
-```cpp
-import mcpp;
-import protogen;
-
-int main() {
-    return protogen::generate_all({.modules = true, .module_prefix = "app"}) ? 0 : 1;
-}
-```
-
-For `proto/game/player.proto`, the rule keeps `game/player.pb.h` and
-`game/player.pb.cc` and adds `game/player.pb.cppm`. A consumer can write
-`import app.game.player;`. The protocol's package still determines the
-C++ namespace. Import other files' modules to name their types directly.
-
-The prefix defaults to empty. Each path component becomes a module name
-component, with hyphens mapped to underscores. Use valid C++ identifiers.
-The rule rejects duplicate module names within a plan. Each interface
-has its own action so only the interface provides the module.
 
 ## Abseil
 

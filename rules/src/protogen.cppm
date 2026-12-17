@@ -5,7 +5,7 @@
 //   import protogen;
 //   int main() { return protogen::generate_all() ? 0 : 1; }
 //
-// Every .proto under proto/ becomes one build-graph edge that runs protoc with
+// Each .proto under proto/ gets a module interface by default. Run protoc with
 // --cpp_out (C++ messages, `<name>.pb.{h,cc}`), and with any protoc plugin
 // given in `options::plugins`; the .pb.cc enter the build, the directory of the
 // .pb.h becomes an include directory of the package. protoc is built by mcpp
@@ -104,7 +104,7 @@ struct options {
     // L2: protoc plugins run with the C++ generator, each a build-graph output
     // set of its own. Empty: messages only, and no plugin dependency.
     std::vector<plugin> plugins;
-    bool modules = false;
+    bool modules = true;
     // proto/game/player.proto -> game.player (or prefix.game.player).
     std::string module_prefix;
 };
@@ -213,7 +213,7 @@ std::vector<edge> plan_entries(std::vector<entry> protos, options opt = {}) {
         std::println(std::cerr,
             "protogen: no protoc. Declare it on the protobuf package:\n"
             "  mcpplibs.mwrap.protobuf = {{ version = \"35.1\", features = [\"codegen\"] }}\n"
-            "  (or compat.protobuf = {{ version = \"35.1\", features = [\"upb\"], tools = [\"protoc\"] }})\n"
+            "  (or compat.protobuf = {{ version = \"35.1\", features = [\"upb\"], tools = [\"protoc\", \"protoc-gen-cppm\"] }})\n"
             "  On Windows compat.protobuf 35.1 does not build protoc; generate on Linux or macOS.");
         return {};
     }
@@ -261,17 +261,21 @@ std::vector<edge> plan_entries(std::vector<entry> protos, options opt = {}) {
     std::vector<edge> edges;
     edges.reserve(protos.size());
     std::set<std::string> modules;
-    const char* generator = opt.modules ? mcpp::dep_bin("compat.protobuf", "protoc-gen-cppm") : nullptr;
-    if (opt.modules && (!generator || !*generator)) {
-        std::println(std::cerr, "protogen: modules require the protobuf cppm feature");
+    const char* generator = mcpp::dep_bin("compat.protobuf", "protoc-gen-cppm");
+    if (!generator || !*generator) {
+        std::println(std::cerr, "protogen: codegen requires compat.protobuf with protoc-gen-cppm");
         return {};
     }
 
+    // Keep the public header at the usual path. The private directory lets
+    // the wrapper include the runtime headers before any generated declaration.
+    const std::string cpp_out = opt.modules ? out : out + "/mwrap_detail";
     for (const auto& ent : protos) {
         const std::string& name = ent.name;
         const std::string src  = std::format("{}/{}.proto", ent.root, name);
         const std::string base = std::format("{}/{}", out, name);
 
+        const std::string cpp_base = cpp_out + "/" + name;
         edge e;
         e.id          = std::format("protoc:{}", name);
         // Only the author-chosen roots: incs also carries the well-known-types
@@ -282,7 +286,11 @@ std::vector<edge> plan_entries(std::vector<entry> protos, options opt = {}) {
 
         e.arg(protoc);
         for (const auto& i : incs) e.arg("-I" + i);
-        e.arg(std::string("--cpp_out=") + (opt.lite ? "lite:" : "") + out);
+        e.arg(std::string("--cpp_out=") + (opt.lite ? "lite:" : "") + cpp_out);
+        if (!opt.modules) {
+            e.arg(std::string("--plugin=protoc-gen-cppm=") + generator)
+                .arg("--cppm_out=" + out).input(generator);
+        }
         if (opt.descriptor_set) {
             e.arg("--include_imports");
             e.arg("--descriptor_set_out=" + base + ".pb.desc");
@@ -311,12 +319,13 @@ std::vector<edge> plan_entries(std::vector<entry> protos, options opt = {}) {
         {
             std::error_code mkec;
             std::filesystem::create_directories(
-                std::filesystem::path(base).parent_path(), mkec);
+                std::filesystem::path(cpp_base).parent_path(), mkec);
         }
         // The headers are declared as outputs because they must be PRODUCED by
         // this edge; mcpp knows a header is not a translation unit and keeps
         // them out of the compile set.
-        e.output(base + ".pb.cc").output(base + ".pb.h");
+        e.output(cpp_base + ".pb.cc").output(cpp_base + ".pb.h");
+        if (!opt.modules) e.output(base + ".pb.h");
         if (opt.descriptor_set) e.output(base + ".pb.desc");
         for (const auto& p : plugins)
             for (const auto& s : p.suffixes) e.output(base + s);
@@ -460,7 +469,7 @@ bool submit(const std::vector<edge>& edges) {
     return true;
 }
 
-// Declare one codegen edge per named .proto. `plan` + `submit`, with nothing
+// Declare the outputs for each named .proto. `plan` + `submit`, with nothing
 // in between — the two-call form exists so a consumer can put something there.
 bool generate(std::vector<std::string> protos, options opt = {}) {
     return submit(plan(std::move(protos), std::move(opt)));

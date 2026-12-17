@@ -46,12 +46,6 @@ compat.protobuf = { version = "35.1", features = ["upb"] }
 # rule package below. Not on Windows: compat.protobuf 35.1 does not build
 # protoc there.
 [feature-deps.codegen]
-compat.protobuf = { version = "35.1", features = ["upb"], tools = ["protoc"], reexport = true }
-
-[generated_files]
-"include/mwrap/protobuf/epilogue.hpp" = '#include "../../../src/detail/epilogue.hpp"'
-
-[feature-deps.cppm]
 compat.protobuf = { version = "35.1", features = ["upb"], tools = ["protoc", "protoc-gen-cppm"], reexport = true }
 
 # The rule, as an importable host module (`import protogen;` in build.mcpp).
