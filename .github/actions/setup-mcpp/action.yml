@@ -21,7 +21,7 @@ runs:
         curl -fsSL --retry 4 --retry-all-errors -o "$archive" \
           "https://github.com/mcpp-community/mcpp/releases/download/v$version/$archive"
         if [[ $ext == zip ]]; then
-          unzip -q "$archive"
+          python3 -m zipfile -e "$archive" .
           root=$(cygpath -m "$PWD/$root")
         else
           tar -xzf "$archive"
