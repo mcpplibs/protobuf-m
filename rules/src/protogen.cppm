@@ -104,6 +104,9 @@ struct options {
     // L2: protoc plugins run with the C++ generator, each a build-graph output
     // set of its own. Empty: messages only, and no plugin dependency.
     std::vector<plugin> plugins;
+    bool modules = false;
+    // proto/game/player.proto -> game.player (or prefix.game.player).
+    std::string module_prefix;
 };
 
 // ── L3: a planned edge, before it is submitted ─────────────────────────────
@@ -116,6 +119,7 @@ struct edge {
     std::vector<std::string> command;
     std::vector<std::string> inputs;
     std::vector<std::string> outputs;
+    std::string provides;
 
     edge& arg(std::string a)    { command.push_back(std::move(a)); return *this; }
     edge& input(std::string p)  { inputs.push_back(std::move(p));  return *this; }
@@ -256,6 +260,12 @@ std::vector<edge> plan_entries(std::vector<entry> protos, options opt = {}) {
 
     std::vector<edge> edges;
     edges.reserve(protos.size());
+    std::set<std::string> modules;
+    const char* generator = opt.modules ? mcpp::dep_bin("compat.protobuf", "protoc-gen-cppm") : nullptr;
+    if (opt.modules && (!generator || !*generator)) {
+        std::println(std::cerr, "protogen: modules require the protobuf cppm feature");
+        return {};
+    }
 
     for (const auto& ent : protos) {
         const std::string& name = ent.name;
@@ -311,6 +321,31 @@ std::vector<edge> plan_entries(std::vector<entry> protos, options opt = {}) {
         for (const auto& p : plugins)
             for (const auto& s : p.suffixes) e.output(base + s);
 
+        // mcpp applies provides() to every source on an action. Keep the
+        // module separate so the ordinary .pb.cc keeps its own identity.
+        if (opt.modules) {
+            std::string mod = name;
+            std::ranges::replace(mod, '/', '.');
+            std::ranges::replace(mod, '-', '_');
+            if (!opt.module_prefix.empty()) mod = opt.module_prefix + "." + mod;
+            static const std::regex valid_name("[A-Za-z_][A-Za-z_0-9]*(\\.[A-Za-z_][A-Za-z_0-9]*)*");
+            if (!std::regex_match(mod, valid_name) || !modules.insert(mod).second) {
+                std::println(std::cerr, "protogen: invalid or duplicate module '{}' for {}", mod, src);
+                return {};
+            }
+            edge unit;
+            unit.id = "cppm:" + name;
+            unit.description = "export module " + mod;
+            unit.provides = mod;
+            unit.arg(protoc);
+            for (const auto& i : incs) unit.arg("-I" + i);
+            for (const auto& a : opt.protoc_args) unit.arg(a);
+            unit.arg(std::string("--plugin=protoc-gen-cppm=") + generator)
+                .arg("--cppm_out=" + mod + ":" + out).arg(src);
+            unit.inputs = inputs;
+            unit.input(generator).input(base + ".pb.h").output(base + ".pb.cppm");
+            edges.push_back(std::move(unit));
+        }
         edges.push_back(std::move(e));
     }
     return edges;
@@ -418,6 +453,7 @@ bool submit(const std::vector<edge>& edges) {
         for (const auto& c : e.command) a.arg(c.c_str());
         for (const auto& i : e.inputs)  a.input(i.c_str());
         for (const auto& o : e.outputs) a.output(o.c_str());
+        if (!e.provides.empty()) a.provides(e.provides.c_str());
         a.submit();
     }
     mcpp::include_dir(mcpp::out_dir());

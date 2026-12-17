@@ -67,6 +67,32 @@ a declaration of the module as conflicting with its own. Clang accepts both orde
 Generated code declares a top-level namespace `pb` (`pb::CppFeatures`); the module does not
 export it, so a module-only translation unit may use `namespace pb = google::protobuf;`.
 
+### Importing generated messages
+
+The optional `cppm` feature requires a `compat.protobuf` package that provides
+both `protoc` and `protoc-gen-cppm` on the build machine. The plugin is a
+separate tool. With that package installed, select `features = ["cppm"]`
+and request module interfaces in `build.mcpp`.
+
+```cpp
+import mcpp;
+import protogen;
+
+int main() {
+    return protogen::generate_all({.modules = true, .module_prefix = "app"}) ? 0 : 1;
+}
+```
+
+For `proto/game/player.proto`, the rule keeps `game/player.pb.h` and
+`game/player.pb.cc` and adds `game/player.pb.cppm`. A consumer can write
+`import app.game.player;`. The protocol's package still determines the
+C++ namespace. Import other files' modules to name their types directly.
+
+The prefix defaults to empty. Each path component becomes a module name
+component, with hyphens mapped to underscores. Use valid C++ identifiers.
+The rule rejects duplicate module names within a plan. Each interface
+has its own action so only the interface provides the module.
+
 ## Abseil
 
 protobuf's API uses Abseil types: `absl::Status` and `absl::StatusOr` (JSON, TextFormat
