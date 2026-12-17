@@ -26,7 +26,7 @@
 ## 快速开始
 
 ```sh
-mcpp new people --template mcpplibs.mwrap.protobuf@35.1
+mcpp new people --template mcpplibs.mwrap.protobuf@35.1.1
 cd people
 mcpp run
 ```
@@ -35,15 +35,15 @@ mcpp run
 
 ## 从协议文件生成 C++ 代码
 
-以下示例使用本分支的构建规则和提供 `protoc-gen-cppm` 的配套索引，适用于 Linux、macOS 和 Windows。
-已发布的 `mwrap-35.1` 仍按原有规则生成头文件。
+`codegen` feature 使用已发布的 `mcpplibs.mwrap.protobuf` 35.1.1，以及提供 `protoc` 和
+`protoc-gen-cppm` 的 `compat.protobuf` 索引条目，适用于 Linux、macOS 和 Windows。
 
-在 `protobuf-m` 同级目录用 `mcpp new contacts --vcs none` 创建独立项目。将[通讯录协议](examples/codegen/proto/addressbook.proto)
+用 `mcpp new contacts --vcs none` 创建独立项目。将[通讯录协议](examples/codegen/proto/addressbook.proto)
 放到项目的 `proto/addressbook.proto`，在 `mcpp.toml` 中添加依赖。两种方式共用这份配置。
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.protobuf = { path = "../protobuf-m", features = ["codegen"] }
+mcpplibs.mwrap.protobuf = { version = "35.1.1", features = ["codegen"] }
 ```
 
 ### 默认使用模块
@@ -61,7 +61,7 @@ int main() {
 ```cpp
 // src/main.cpp
 import std;
-import addressbook;
+import addressbook.pb;
 import mcpplibs.mwrap.protobuf;
 
 int main() {

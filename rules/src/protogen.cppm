@@ -105,7 +105,9 @@ struct options {
     // set of its own. Empty: messages only, and no plugin dependency.
     std::vector<plugin> plugins;
     bool modules = true;
-    // proto/game/player.proto -> game.player (or prefix.game.player).
+    // proto/game/player.proto -> game.player.pb (or prefix.game.player.pb).
+    // The `.pb` suffix mirrors the generated headers' `.pb.h`: the schema
+    // module name stays distinct from a hand-written module of the same stem.
     std::string module_prefix;
 };
 
@@ -212,7 +214,7 @@ std::vector<edge> plan_entries(std::vector<entry> protos, options opt = {}) {
     if (!protoc || !*protoc) {
         std::println(std::cerr,
             "protogen: no protoc. Declare it on the protobuf package:\n"
-            "  mcpplibs.mwrap.protobuf = {{ version = \"35.1\", features = [\"codegen\"] }}\n"
+            "  mcpplibs.mwrap.protobuf = {{ version = \"35.1.1\", features = [\"codegen\"] }}\n"
             "  (or compat.protobuf = {{ version = \"35.1\", features = [\"upb\"], tools = [\"protoc\", \"protoc-gen-cppm\"] }})");
         return {};
     }
@@ -335,6 +337,7 @@ std::vector<edge> plan_entries(std::vector<entry> protos, options opt = {}) {
             std::string mod = name;
             std::ranges::replace(mod, '/', '.');
             std::ranges::replace(mod, '-', '_');
+            mod += ".pb";
             if (!opt.module_prefix.empty()) mod = opt.module_prefix + "." + mod;
             static const std::regex valid_name("[A-Za-z_][A-Za-z_0-9]*(\\.[A-Za-z_][A-Za-z_0-9]*)*");
             if (!std::regex_match(mod, valid_name) || !modules.insert(mod).second) {

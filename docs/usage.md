@@ -25,14 +25,13 @@ which apply to public types and are found by argument-dependent lookup. The cons
 
 ## Generate messages with protogen
 
-The published `mwrap-35.1` release generates headers. The two modes below
-require the rules in this checkout and a `compat.protobuf` index entry
-providing both `protoc` and `protoc-gen-cppm` on Linux, macOS or Windows.
-Use a sibling checkout for the examples in the [README](../README.md).
+The two modes below use the released `mcpplibs.mwrap.protobuf` 35.1.1 and a
+`compat.protobuf` index entry providing both `protoc` and `protoc-gen-cppm`
+on Linux, macOS or Windows.
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.protobuf = { path = "../protobuf-m", features = ["codegen"] }
+mcpplibs.mwrap.protobuf = { version = "35.1.1", features = ["codegen"] }
 ```
 
 ### Modules by default
@@ -54,7 +53,7 @@ Import the runtime module when you also use its API.
 
 ```cpp
 import std;
-import addressbook;
+import addressbook.pb;
 import mcpplibs.mwrap.protobuf;
 
 int main() {
@@ -64,14 +63,16 @@ int main() {
 }
 ```
 
-The path determines the module name. The schema's `package tutorial;`
-determines the C++ namespace `tutorial`. For example, moving the same file
-changes the import but preserves `tutorial::AddressBook`.
+The path determines the module name. Like the generated `.pb.h` header, the
+module carries a `.pb` suffix: `addressbook.proto` becomes
+`import addressbook.pb;`. The schema's `package tutorial;` determines the C++
+namespace `tutorial`. For example, moving the same file changes the import
+but preserves `tutorial::AddressBook`.
 
 | Protocol file | Default import | With `.module_prefix = "app"` |
 |---|---|---|
-| `proto/addressbook.proto` | `import addressbook;` | `import app.addressbook;` |
-| `proto/shared/address-book.proto` | `import shared.address_book;` | `import app.shared.address_book;` |
+| `proto/addressbook.proto` | `import addressbook.pb;` | `import app.addressbook.pb;` |
+| `proto/shared/address-book.proto` | `import shared.address_book.pb;` | `import app.shared.address_book.pb;` |
 
 Use valid C++ identifiers. Hyphens become underscores, and duplicate module
 names within a plan are rejected. Each schema generates a `.pb.cppm` interface
@@ -125,7 +126,7 @@ Run `mcpp run` in either project to print `Ada`.
 | Option | Effect |
 |---|---|
 | `.modules` | Generate named module interfaces by default. Set to `false` for headers. |
-| `.module_prefix` | For `addressbook.proto`, `"app"` yields `app.addressbook`. |
+| `.module_prefix` | For `addressbook.proto`, `"app"` yields `app.addressbook.pb`. |
 | `.proto_dir` | the directory scanned (default `proto`) |
 | `.extra_dirs` | further trees to generate from, each also an `-I` root |
 | `.imports` | `-I` roots searched only (their code comes from elsewhere) |

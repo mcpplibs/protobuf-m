@@ -2,11 +2,12 @@
 [package]
 namespace   = "mcpplibs.mwrap"
 name        = "protobuf"
-version     = "35.1"
+version     = "35.1.1"
 description = "Protocol Buffers 35.1 C++ modules for mcpp (import mcpplibs.mwrap.protobuf;): messages, descriptors, reflection, the well-known types, JSON and text formats, streams, run-time .proto parsing; protoc code generation through the codegen feature"
 license     = "Apache-2.0"
 authors     = ["mcpp-community"]
 repo        = "https://github.com/mcpplibs/protobuf-m"
+agent_skill_doc = "docs/skill.md"
 platforms   = ["linux", "macos", "windows", "emscripten"]
 
 [targets.protobuf]
