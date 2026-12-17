@@ -37,7 +37,7 @@ The default template demonstrates runtime reflection without compiling a schema.
 ## Generate C++ from a schema
 
 These examples use this branch and a companion index providing `protoc-gen-cppm`
-on Linux or macOS. The published `mwrap-35.1` release still generates headers.
+on Linux, macOS or Windows. The published `mwrap-35.1` release still generates headers.
 
 Create a separate project with `mcpp new contacts --vcs none` next to the `protobuf-m` checkout. Copy the
 [address book schema](examples/codegen/proto/addressbook.proto) to
@@ -114,7 +114,7 @@ Both examples print `Ada` with `mcpp run`. See the [usage guide](docs/usage.md) 
 
 | Feature | Purpose |
 |---|---|
-| `codegen` | protoc, protoc-gen-cppm and the `protogen` rule (not on Windows: protoc is not built there) |
+| `codegen` | protoc, protoc-gen-cppm and the `protogen` rule |
 | `gzip` | `GzipInputStream` / `GzipOutputStream` over compat.zlib, `import mcpplibs.mwrap.protobuf.io.gzip;` |
 | `upb` | protobuf's C runtime from the same release, as gRPC links it (one protobuf in a program with both) |
 
@@ -133,7 +133,7 @@ CI on Linux (x86_64, aarch64; GCC 16 and LLVM 23), macOS and Windows builds the 
 and runs the tests in the dev and release profiles: wire bytes, text and JSON round trips,
 the well-known types, MessageDifferencer and FieldMaskUtil, coded and delimited streams,
 a `.proto` parsed at run time, every macro mapping, header mixing; the gzip feature; and
-code generation through protogen (not on Windows). The Web row runs the tests as
+code generation through protogen. The Web row runs the tests as
 wasm32 under node. The export audit derives the record again from the headers on the
 Linux LLVM row. A separate job scaffolds both templates as an installed package and runs
 them.

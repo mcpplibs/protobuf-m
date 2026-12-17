@@ -35,7 +35,7 @@ mcpp run
 
 ## 从协议文件生成 C++ 代码
 
-以下示例使用本分支的构建规则和提供 `protoc-gen-cppm` 的配套索引，适用于 Linux 和 macOS。
+以下示例使用本分支的构建规则和提供 `protoc-gen-cppm` 的配套索引，适用于 Linux、macOS 和 Windows。
 已发布的 `mwrap-35.1` 仍按原有规则生成头文件。
 
 在 `protobuf-m` 同级目录用 `mcpp new contacts --vcs none` 创建独立项目。将[通讯录协议](examples/codegen/proto/addressbook.proto)
@@ -112,7 +112,7 @@ int main() {
 
 | Feature | 用途 |
 |---|---|
-| `codegen` | 构建机使用的 protoc、protoc-gen-cppm 和 `protogen` 规则（Windows 不可用：那里不构建 protoc） |
+| `codegen` | 构建机使用的 protoc、protoc-gen-cppm 和 `protogen` 规则 |
 | `gzip` | 基于 compat.zlib 的 `GzipInputStream` / `GzipOutputStream`，`import mcpplibs.mwrap.protobuf.io.gzip;` |
 | `upb` | 同一发布中的 protobuf C 运行时，供 gRPC 链接（两者同用时只有一份 protobuf） |
 
@@ -130,7 +130,7 @@ protobuf 的 API 使用 Abseil 类型（`absl::Status`、`absl::string_view`，�
 CI 在 Linux（x86_64、aarch64；GCC 16 与 LLVM 23）、macOS、Windows 上构建模块，并在 dev 与
 release 两种 profile 下运行测试：线上字节、文本与 JSON 往返、well-known types、
 MessageDifferencer 与 FieldMaskUtil、coded 与带长度前缀的流、运行时解析 `.proto`、每个宏映射、
-头文件混用；gzip feature；以及经 protogen 的代码生成（Windows 除外）。Web 行在 node 下以
+头文件混用；gzip feature；以及经 protogen 的代码生成。Web 行在 node 下以
 wasm32 运行测试。导出审计在 Linux LLVM 行上从头文件重新推导记录。另一个作业把两个模板作为
 已安装包生成并运行。
 

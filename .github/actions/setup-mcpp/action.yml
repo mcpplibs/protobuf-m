@@ -33,7 +33,7 @@ runs:
       uses: actions/checkout@v4
       with:
         repository: simewei/mcpp-index
-        ref: f0401212f4d8cbbf3701fa6ecaf5ec494d088128
+        ref: e47f70f820e7ddec03e51e7e1ececbbeb3b78b4a
         path: .candidate-index
         persist-credentials: false
     - name: Prepare the built-in index
