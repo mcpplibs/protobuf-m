@@ -67,17 +67,7 @@ jobs:
         working-directory: examples/gzip
         run: mcpp run
 
-      # protoc is built for this machine from the same release, protogen generates the code during the build.
-      # Not on Windows: compat.protobuf 35.1 does not build protoc there (its host-tool sub-build fails).
-      - name: Code generation (templates/codegen instantiated)
-        if: runner.os != 'Windows'
-        working-directory: examples/codegen
-        run: mcpp run
-
-      # Evidence, not a gate: whether compat.protobuf's protoc host-tool sub-build still fails on Windows.
-      - name: Probe protoc on Windows (known to fail with compat.protobuf 35.1)
-        if: runner.os == 'Windows'
-        continue-on-error: true
+      - name: Generate, compile and run the address book
         working-directory: examples/codegen
         run: mcpp run
 
