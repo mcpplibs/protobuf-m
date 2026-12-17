@@ -50,7 +50,7 @@ compat.protobuf = { version = "35.1", features = ["upb"], tools = ["protoc", "pr
 
 # The rule, as an importable host module (`import protogen;` in build.mcpp).
 [build-dependencies]
-mcpplibs.protogen = { path = "rules", host-module = true, reexport = true }
+mcpplibs.protogen = { path = "rules", reexport = true }
 
 [package.metadata.mwrap]
 upstream-version = "35.1"
