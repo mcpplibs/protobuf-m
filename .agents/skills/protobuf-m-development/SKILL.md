@@ -43,8 +43,8 @@ upstream/                 pinned Protobuf, Abseil and utf8_range documents/licen
 - Header mode: `protogen::generate_all({.modules = false})` puts real headers in `mwrap_detail/` and writes
   public `.pb.h` wrappers including `<mwrap/protobuf/prelude.hpp>`. Include the public header before imports.
 - `mcpp.toml`'s `codegen` feature must request `tools = ["protoc", "protoc-gen-cppm"]` on `compat.protobuf`;
-  the index must provide that target. During development against an unpublished index, CI pins a candidate
-  index in `.github/actions/setup-mcpp/action.yml`.
+  the published mcpp-index provides that target, and CI refreshes the published index. To test unpublished
+  index changes locally, point a project's `[indices]` at that checkout (or prepare its namespace views).
 
 ## Local checks
 
