@@ -23,29 +23,109 @@ which apply to public types and are found by argument-dependent lookup. The cons
 `kint32max` … `kuint64max` (`static` in the headers) are declared again in
 `mcpplibs::mwrap::protobuf`.
 
-## Generated code: the codegen feature and protogen
+## Generate messages with protogen
+
+The published `mwrap-35.1` release generates headers. The two modes below
+require the rules in this checkout and a `compat.protobuf` index entry
+providing both `protoc` and `protoc-gen-cppm` on Linux or macOS.
+Use a sibling checkout for the examples in the [README](../README.md).
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.protobuf = { version = "35.1", features = ["codegen"] }
+mcpplibs.mwrap.protobuf = { path = "../protobuf-m", features = ["codegen"] }
 ```
 
-`codegen` builds protoc for the build machine from the protobuf release the program links
-(so the generator and the runtime cannot differ) and hands the project the `protogen`
-rule. `build.mcpp`:
+### Modules by default
+
+Put the [address book schema](../examples/codegen/proto/addressbook.proto)
+in `proto/addressbook.proto`. Use this `build.mcpp` for the whole directory.
 
 ```cpp
 import mcpp;
 import protogen;
-int main() { return protogen::generate_all() ? 0 : 1; }
+
+int main() {
+    return protogen::generate_all() ? 0 : 1;
+}
 ```
 
-Every `.proto` under `proto/` becomes one build-graph edge; `proto/a/b.proto` generates
-`a/b.pb.{h,cc}`, the `.pb.cc` enter the build and the header directory becomes an include
-directory. Options (the same names as grpc-m's `grpcgen`, whose generic layer this is):
+In `src/main.cpp`, import the generated module to name the messages.
+Import the runtime module when you also use its API.
+
+```cpp
+import std;
+import addressbook;
+import mcpplibs.mwrap.protobuf;
+
+int main() {
+    tutorial::AddressBook book;
+    book.add_people()->set_name("Ada");
+    std::println("{}", book.people(0).name());
+}
+```
+
+The path determines the module name. The schema's `package tutorial;`
+determines the C++ namespace `tutorial`. For example, moving the same file
+changes the import but preserves `tutorial::AddressBook`.
+
+| Protocol file | Default import | With `.module_prefix = "app"` |
+|---|---|---|
+| `proto/addressbook.proto` | `import addressbook;` | `import app.addressbook;` |
+| `proto/shared/address-book.proto` | `import shared.address_book;` | `import app.shared.address_book;` |
+
+Use valid C++ identifiers. Hyphens become underscores, and duplicate module
+names within a plan are rejected. Each schema generates a `.pb.cppm` interface
+alongside the `.pb.h` and `.pb.cc` files. Import each module whose types you
+name directly. Access nested types through their parent, e.g. `tutorial::Person::PhoneNumber`.
+
+For example, set the prefix for every schema under `proto/` in `build.mcpp`:
+
+```cpp
+return protogen::generate_all({.module_prefix = "app"}) ? 0 : 1;
+```
+
+The generated module exposes top-level messages, enums and their values,
+the enum helpers `_Name`, `_Parse` and `_IsValid`, and file-level extensions.
+The [runtime API](api.md) lists the names provided by the library itself.
+
+### Header mode
+
+Keep the same `codegen` dependency and opt out of module generation in `build.mcpp`.
+
+```cpp
+import mcpp;
+import protogen;
+
+int main() {
+    return protogen::generate_all({
+        .modules = false
+    }) ? 0 : 1;
+}
+```
+
+Include the generated header before any imports. For `proto/addressbook.proto`
+the consumer includes only the public header. This mode produces no `.pb.cppm`.
+
+```cpp
+#include "addressbook.pb.h"
+import std;
+import mcpplibs.mwrap.protobuf;
+
+int main() {
+    tutorial::AddressBook book;
+    book.add_people()->set_name("Ada");
+    std::println("{}", book.people(0).name());
+}
+```
+
+Run `mcpp run` in either project to print `Ada`.
+
+### Options
 
 | Option | Effect |
 |---|---|
+| `.modules` | Generate named module interfaces by default. Set to `false` for headers. |
+| `.module_prefix` | For `addressbook.proto`, `"app"` yields `app.addressbook`. |
 | `.proto_dir` | the directory scanned (default `proto`) |
 | `.extra_dirs` | further trees to generate from, each also an `-I` root |
 | `.imports` | `-I` roots searched only (their code comes from elsewhere) |
@@ -58,14 +138,6 @@ directory. Options (the same names as grpc-m's `grpcgen`, whose generic layer th
 before `submit()`. A gRPC project uses grpc-m's `grpcgen` instead, which adds the gRPC
 plugin. On Windows compat.protobuf 35.1 does not build protoc, so `codegen` fails there with
 a message; generate on Linux or macOS.
-
-A translation unit that includes generated headers and imports the module includes
-`<mwrap/protobuf/prelude.hpp>` first — every header the modules include — then the
-generated headers, then imports. With GCC every `#include` must come before the first
-`import`, and a translation unit that includes fewer headers than the modules did can read
-a declaration of the module as conflicting with its own. Clang accepts both orders.
-Generated code declares a top-level namespace `pb` (`pb::CppFeatures`); the module does not
-export it, so a module-only translation unit may use `namespace pb = google::protobuf;`.
 
 ## Abseil
 
