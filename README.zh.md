@@ -11,8 +11,7 @@
 
 上游 C++ API 不变：`google::protobuf::Message`、`DescriptorPool`、`util::MessageDifferencer`、
 `Timestamp` 就是上游实体。库由 `compat.protobuf` 35.1 提供，基于 `compat.abseil` 20250512.1，
-均从发布包构建；`codegen` feature 增加 protoc（为构建机从同一发布构建）和构建规则
-`protogen`，在构建时为每个 `.proto` 生成代码。
+两者均从发布包构建。启用 `codegen` 后，`protogen` 默认将每个 `.proto` 生成为可直接导入的 C++ 模块。
 
 ## Modules
 
@@ -32,21 +31,31 @@ cd people
 mcpp run
 ```
 
-默认模板在运行时描述一个消息类型并通过反射使用：线上字节、文本与 JSON，再演示
-Timestamp 运算、Struct 与 Any —— 不需要 protoc。用
-`--template mcpplibs.mwrap.protobuf@35.1:codegen` 时，`proto/addressbook.proto` 在构建中由
-protoc 编译，生成的类与模块一起使用。
+默认模板演示运行时反射，不需要编译协议文件。
+
+## 从协议文件生成 C++ 代码
+
+以下示例使用本分支的构建规则和提供 `protoc-gen-cppm` 的配套索引，适用于 Linux 和 macOS。
+已发布的 `mwrap-35.1` 仍按原有规则生成头文件。
+
+在 `protobuf-m` 同级目录用 `mcpp new contacts --vcs none` 创建独立项目。将[通讯录协议](examples/codegen/proto/addressbook.proto)
+放到项目的 `proto/addressbook.proto`，在 `mcpp.toml` 中添加依赖。两种方式共用这份配置。
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.protobuf = { version = "35.1", features = ["codegen"] }
+mcpplibs.mwrap.protobuf = { path = "../protobuf-m", features = ["codegen"] }
 ```
+
+### 默认使用模块
 
 ```cpp
 // build.mcpp
 import mcpp;
 import protogen;
-int main() { return protogen::generate_all() ? 0 : 1; }
+
+int main() {
+    return protogen::generate_all() ? 0 : 1;
+}
 ```
 
 ```cpp
@@ -54,9 +63,50 @@ int main() { return protogen::generate_all() ? 0 : 1; }
 import std;
 import addressbook;
 import mcpplibs.mwrap.protobuf;
+
+int main() {
+    tutorial::AddressBook book;
+    book.add_people()->set_name("Ada");
+    tutorial::AddressBook copy;
+    if (!copy.ParseFromString(book.SerializeAsString())) return 1;
+    std::println("{}", copy.people(0).name());
+    return 0;
+}
 ```
 
-头文件方式需要在 `build.mcpp` 中显式指定 `protogen::generate_all({.modules = false})`。将业务代码中的 `import addressbook;` 换成 `#include "addressbook.pb.h"`，并将它放在所有 `import` 之前。
+### 头文件方式
+
+在 `build.mcpp` 中显式关闭模块生成。将生成的头文件放在所有 `import` 之前。
+
+```cpp
+// build.mcpp
+import mcpp;
+import protogen;
+
+int main() {
+    return protogen::generate_all({
+        .modules = false
+    }) ? 0 : 1;
+}
+```
+
+```cpp
+// src/main.cpp
+#include "addressbook.pb.h"
+import std;
+import mcpplibs.mwrap.protobuf;
+
+int main() {
+    tutorial::AddressBook book;
+    book.add_people()->set_name("Ada");
+    tutorial::AddressBook copy;
+    if (!copy.ParseFromString(book.SerializeAsString())) return 1;
+    std::println("{}", copy.people(0).name());
+    return 0;
+}
+```
+
+两种写法运行 `mcpp run` 都会输出 `Ada`。目录与模块名的对应关系见[使用指南](docs/usage.md)。
 
 ## Features
 

@@ -11,9 +11,8 @@
 
 The upstream C++ API is unchanged: `google::protobuf::Message`, `DescriptorPool`,
 `util::MessageDifferencer`, `Timestamp` are the upstream entities. The library is
-`compat.protobuf` 35.1 over `compat.abseil` 20250512.1, built from the releases, and the
-`codegen` feature adds protoc, built for the build machine from the same release, with
-`protogen`, a build rule that generates the code of every `.proto` during the build.
+`compat.protobuf` 35.1 over `compat.abseil` 20250512.1, built from the releases.
+With `codegen`, the `protogen` build rule generates one importable C++ module per schema by default.
 
 ## Modules
 
@@ -33,21 +32,32 @@ cd people
 mcpp run
 ```
 
-The default template describes a message type at run time and uses it through reflection:
-wire bytes, text and JSON, then Timestamp arithmetic, Struct and Any — no protoc. With
-`--template mcpplibs.mwrap.protobuf@35.1:codegen`, `proto/addressbook.proto` is compiled by
-protoc during the build and the generated classes are used with the module.
+The default template demonstrates runtime reflection without compiling a schema.
+
+## Generate C++ from a schema
+
+These examples use this branch and a companion index providing `protoc-gen-cppm`
+on Linux or macOS. The published `mwrap-35.1` release still generates headers.
+
+Create a separate project with `mcpp new contacts --vcs none` next to the `protobuf-m` checkout. Copy the
+[address book schema](examples/codegen/proto/addressbook.proto) to
+`proto/addressbook.proto`. Both modes use the same dependency in `mcpp.toml`.
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.protobuf = { version = "35.1", features = ["codegen"] }
+mcpplibs.mwrap.protobuf = { path = "../protobuf-m", features = ["codegen"] }
 ```
+
+### Modules by default
 
 ```cpp
 // build.mcpp
 import mcpp;
 import protogen;
-int main() { return protogen::generate_all() ? 0 : 1; }
+
+int main() {
+    return protogen::generate_all() ? 0 : 1;
+}
 ```
 
 ```cpp
@@ -55,9 +65,50 @@ int main() { return protogen::generate_all() ? 0 : 1; }
 import std;
 import addressbook;
 import mcpplibs.mwrap.protobuf;
+
+int main() {
+    tutorial::AddressBook book;
+    book.add_people()->set_name("Ada");
+    tutorial::AddressBook copy;
+    if (!copy.ParseFromString(book.SerializeAsString())) return 1;
+    std::println("{}", copy.people(0).name());
+    return 0;
+}
 ```
 
-For headers, call `protogen::generate_all({.modules = false})` in `build.mcpp`. Replace `import addressbook;` with `#include "addressbook.pb.h"` before the first import.
+### Header mode
+
+Disable module generation in `build.mcpp`. Include the generated header before any imports.
+
+```cpp
+// build.mcpp
+import mcpp;
+import protogen;
+
+int main() {
+    return protogen::generate_all({
+        .modules = false
+    }) ? 0 : 1;
+}
+```
+
+```cpp
+// src/main.cpp
+#include "addressbook.pb.h"
+import std;
+import mcpplibs.mwrap.protobuf;
+
+int main() {
+    tutorial::AddressBook book;
+    book.add_people()->set_name("Ada");
+    tutorial::AddressBook copy;
+    if (!copy.ParseFromString(book.SerializeAsString())) return 1;
+    std::println("{}", copy.people(0).name());
+    return 0;
+}
+```
+
+Both examples print `Ada` with `mcpp run`. See the [usage guide](docs/usage.md) for module naming.
 
 ## Features
 

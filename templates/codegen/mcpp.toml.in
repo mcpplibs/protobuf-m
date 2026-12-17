@@ -6,7 +6,6 @@ version = "0.1.0"
 kind = "bin"
 main = "src/main.cpp"
 
-# `codegen` hands this project protoc, built for this machine from the same
-# protobuf release it links, and the `protogen` rule build.mcpp imports.
+# codegen provides protoc, protoc-gen-cppm and the protogen build rule.
 [dependencies]
 {{self.name}} = { version = "{{self.version}}", features = ["codegen"] }

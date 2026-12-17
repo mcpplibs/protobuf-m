@@ -2,6 +2,8 @@
 
 [Usage](usage.md) · [README](../README.md) · written by `tools/surface.py` from `tools/surface.json` (audited by `tools/check_exports.py`).
 
+For schema-specific types, see [generated modules](usage.md#modules-by-default) and [header mode](usage.md#header-mode).
+
 Every exported name is the upstream entity, in the namespace upstream declares it in. No `absl` name is exported:
 protobuf's API uses Abseil types (`absl::Status`, `absl::string_view`, `absl::Cord`); to name them, import
 `mcpplibs.mwrap.abseil` or include the Abseil header.
