@@ -27,7 +27,7 @@ which apply to public types and are found by argument-dependent lookup. The cons
 
 The published `mwrap-35.1` release generates headers. The two modes below
 require the rules in this checkout and a `compat.protobuf` index entry
-providing both `protoc` and `protoc-gen-cppm` on Linux or macOS.
+providing both `protoc` and `protoc-gen-cppm` on Linux, macOS or Windows.
 Use a sibling checkout for the examples in the [README](../README.md).
 
 ```toml
@@ -136,8 +136,7 @@ Run `mcpp run` in either project to print `Ada`.
 
 `generate({"name"})` names files; `plan_all()` returns the edges for inspection or editing
 before `submit()`. A gRPC project uses grpc-m's `grpcgen` instead, which adds the gRPC
-plugin. On Windows compat.protobuf 35.1 does not build protoc, so `codegen` fails there with
-a message; generate on Linux or macOS.
+plugin.
 
 ## Abseil
 
@@ -158,4 +157,4 @@ annotations — come from `<mwrap/protobuf/macros.hpp>`, included before the imp
 ## Platforms
 
 Linux (x86_64, aarch64), macOS, Windows (x86_64) and the Web (wasm32-emscripten): the
-runtime everywhere; `codegen` where protoc builds (not Windows).
+runtime is available on all four platforms. Code generation runs on Linux, macOS and Windows hosts.

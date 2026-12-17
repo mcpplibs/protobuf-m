@@ -43,8 +43,7 @@ compat.protobuf = { version = "35.1", features = ["upb"] }
 
 # Code generation: protoc, built by mcpp for the build machine from the same
 # release the program links (it needs upb), handed to the consumer with the
-# rule package below. Not on Windows: compat.protobuf 35.1 does not build
-# protoc there.
+# rule package below.
 [feature-deps.codegen]
 compat.protobuf = { version = "35.1", features = ["upb"], tools = ["protoc", "protoc-gen-cppm"], reexport = true }
 

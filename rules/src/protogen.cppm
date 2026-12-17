@@ -213,8 +213,7 @@ std::vector<edge> plan_entries(std::vector<entry> protos, options opt = {}) {
         std::println(std::cerr,
             "protogen: no protoc. Declare it on the protobuf package:\n"
             "  mcpplibs.mwrap.protobuf = {{ version = \"35.1\", features = [\"codegen\"] }}\n"
-            "  (or compat.protobuf = {{ version = \"35.1\", features = [\"upb\"], tools = [\"protoc\", \"protoc-gen-cppm\"] }})\n"
-            "  On Windows compat.protobuf 35.1 does not build protoc; generate on Linux or macOS.");
+            "  (or compat.protobuf = {{ version = \"35.1\", features = [\"upb\"], tools = [\"protoc\", \"protoc-gen-cppm\"] }})");
         return {};
     }
 
