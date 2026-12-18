@@ -1,5 +1,5 @@
 name: Set up mcpp
-description: Install the pinned release with its bundled xlings and the protobuf codegen index.
+description: Install the pinned release with its bundled xlings and the published package index.
 runs:
   using: composite
   steps:
@@ -29,16 +29,8 @@ runs:
         fi
         echo "$root/bin" >> "$GITHUB_PATH"
         echo "MCPP_HOME=$root" >> "$GITHUB_ENV"
-    - name: Fetch the index with protoc-gen-cppm
-      uses: actions/checkout@v4
-      with:
-        repository: simewei/mcpp-index
-        ref: e47f70f820e7ddec03e51e7e1ececbbeb3b78b4a
-        path: .candidate-index
-        persist-credentials: false
-    - name: Prepare the built-in index
+    - name: Refresh the published package index
       shell: bash
       run: |
         mcpp --version
         mcpp index update
-        python3 .candidate-index/tests/prepare_builtin_index.py --home "$MCPP_HOME"
